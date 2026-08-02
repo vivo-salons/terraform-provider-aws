@@ -41,6 +41,7 @@ This resource supports the following arguments:
 * `data_capture_config` - (Optional) Parameters to capture input/output of SageMaker AI models endpoints. Fields are documented below.
 * `execution_role_arn` - (Optional) ARN of an IAM role that SageMaker AI can assume to perform actions on your behalf. Required when `model_name` is not specified in `production_variants` to support Inference Components.
 * `kms_key_arn` - (Optional) ARN of a AWS KMS key that SageMaker AI uses to encrypt data on the storage volume attached to the ML compute instance that hosts the endpoint.
+* `metrics_config` - (Optional) Configuration for endpoint utilization metrics. See [metrics_config](#metrics_config) below.
 * `name_prefix` - (Optional) Unique endpoint configuration name beginning with the specified prefix. Conflicts with `name`.
 * `name` - (Optional) Name of the endpoint configuration. If omitted, Terraform will assign a random, unique name. Conflicts with `name_prefix`. If `name_prefix` is specified, `name` is populated with the full name.
 * `production_variants` - (Required) List each model that you want to host at this endpoint. [See below](#production_variants).
@@ -92,6 +93,12 @@ This resource supports the following arguments:
 * `max_instance_count` - (Optional) Maximum number of instances that the endpoint can provision when it scales up to accommodate an increase in traffic.
 * `min_instance_count` - (Optional) Minimum number of instances that the endpoint must retain when it scales down to accommodate a decrease in traffic.
 * `status` - (Optional) Whether managed instance scaling is enabled. Valid values are `ENABLED` and `DISABLED`.
+
+### metrics_config
+
+* `enable_detailed_observability` - (Optional) Whether detailed observability is enabled.
+* `enable_enhanced_metrics` - (Optional) Whether enhanced metrics are enabled. Enhanced metrics provide utilization and invocation data at instance and container granularity.
+* `metric_publish_frequency_in_seconds` - (Optional) The interval, in seconds, at which metrics are published to CloudWatch. Valid values are `10`, `30`, `60`, `120`, `180`, `240`, `300`.
 
 ### data_capture_config
 

@@ -239,6 +239,36 @@ func resourceEndpointConfiguration() *schema.Resource {
 					ForceNew:     true,
 					ValidateFunc: verify.ValidARN,
 				},
+				"metrics_config": {
+					Type:     schema.TypeList,
+					Optional: true,
+					Computed: true,
+					MaxItems: 1,
+					ForceNew: true,
+					Elem: &schema.Resource{
+						Schema: map[string]*schema.Schema{
+							"enable_detailed_observability": {
+								Type:     schema.TypeBool,
+								Optional: true,
+								Computed: true,
+								ForceNew: true,
+							},
+							"enable_enhanced_metrics": {
+								Type:     schema.TypeBool,
+								Optional: true,
+								Computed: true,
+								ForceNew: true,
+							},
+							"metric_publish_frequency_in_seconds": {
+								Type:         schema.TypeInt,
+								Optional:     true,
+								Computed:     true,
+								ForceNew:     true,
+								ValidateFunc: validation.IntInSlice([]int{10, 30, 60, 120, 180, 240, 300}),
+							},
+						},
+					},
+				},
 				names.AttrName: {
 					Type:          schema.TypeString,
 					Optional:      true,
@@ -774,6 +804,9 @@ func resourceEndpointConfigurationCreate(ctx context.Context, d *schema.Resource
 	if v, ok := d.GetOk(names.AttrKMSKeyARN); ok {
 		input.KmsKeyId = aws.String(v.(string))
 	}
+	if v, ok := d.GetOk("metrics_config"); ok {
+		input.MetricsConfig = expandMetricsConfig(v.([]any))
+	}
 
 	if v, ok := d.GetOk("shadow_production_variants"); ok && len(v.([]any)) > 0 {
 		input.ShadowProductionVariants = expandProductionVariants(v.([]any))
@@ -821,6 +854,9 @@ func resourceEndpointConfigurationRead(ctx context.Context, d *schema.ResourceDa
 	}
 	if err := d.Set("shadow_production_variants", flattenProductionVariants(endpointConfig.ShadowProductionVariants)); err != nil {
 		return sdkdiag.AppendErrorf(diags, "setting shadow_production_variants: %s", err)
+	}
+	if err := d.Set("metrics_config", flattenMetricsConfig(endpointConfig.MetricsConfig)); err != nil {
+		return sdkdiag.AppendErrorf(diags, "setting metrics_config for SageMaker AI Endpoint Configuration (%s): %s", d.Id(), err)
 	}
 
 	return diags
@@ -1510,4 +1546,39 @@ func flattenCapacityReservationConfig(apiObject *awstypes.ProductionVariantCapac
 	}
 
 	return []any{tfMap}
+}
+
+func expandMetricsConfig(configured []any) *awstypes.MetricsConfig {
+	if len(configured) == 0 || configured[0] == nil {
+		return nil
+	}
+
+	m := configured[0].(map[string]any)
+	c := &awstypes.MetricsConfig{}
+
+	if v, ok := m["enable_detailed_observability"].(bool); ok {
+		c.EnableDetailedObservability = aws.Bool(v)
+	}
+	if v, ok := m["enable_enhanced_metrics"].(bool); ok {
+		c.EnableEnhancedMetrics = aws.Bool(v)
+	}
+	if v, ok := m["metric_publish_frequency_in_seconds"].(int); ok && v > 0 {
+		c.MetricPublishFrequencyInSeconds = int32(v)
+	}
+
+	return c
+}
+
+func flattenMetricsConfig(config *awstypes.MetricsConfig) []map[string]any {
+	if config == nil {
+		return []map[string]any{}
+	}
+
+	cfg := map[string]any{
+		"enable_detailed_observability":       aws.ToBool(config.EnableDetailedObservability),
+		"enable_enhanced_metrics":             aws.ToBool(config.EnableEnhancedMetrics),
+		"metric_publish_frequency_in_seconds": int(config.MetricPublishFrequencyInSeconds),
+	}
+
+	return []map[string]any{cfg}
 }
